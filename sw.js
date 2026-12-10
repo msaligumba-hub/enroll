@@ -1,6 +1,6 @@
 /* Keeps the app's files on the device so it opens without internet.
    Change VERSION when you publish new files, so devices pick them up. */
-const VERSION = 'enroll-v1';
+const VERSION = 'enroll-v2';
 const FONTS = 'enroll-fonts';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './lib/jspdf.umd.min.js', './lib/xlsx.full.min.js'];
@@ -25,7 +25,7 @@ self.addEventListener('fetch', e => {
     const page = req.mode === 'navigate' || /\/(index\.html)?$/.test(url.pathname) || url.pathname.endsWith('/config.js');
     if (page) { // the newest version when online, the saved copy when offline
       const key = req.mode === 'navigate' ? './index.html' : req;
-      e.respondWith(timeout(fetch(req), 5000)
+      e.respondWith(timeout(fetch(req, { cache: 'no-store' }), 5000)
         .then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(key, copy)); } return res; })
         .catch(() => caches.match(key).then(r => r || caches.match('./index.html'))));
       return;
