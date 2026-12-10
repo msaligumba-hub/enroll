@@ -27,7 +27,7 @@ self.addEventListener('fetch', e => {
       const key = req.mode === 'navigate' ? './index.html' : req;
       e.respondWith(timeout(fetch(req, { cache: 'no-store' }), 5000)
         .then(res => { if (res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(key, copy)); } return res; })
-        .catch(() => caches.match(key).then(r => r || caches.match('./index.html'))));
+        .catch(() => caches.match(key, { ignoreSearch: true }).then(r => r || caches.match('./index.html'))));
       return;
     }
     e.respondWith(caches.match(req).then(r => r || fetch(req).then(res => {
