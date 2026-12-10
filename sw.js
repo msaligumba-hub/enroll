@@ -1,6 +1,6 @@
 /* Keeps the app's files on the device so it opens without internet.
    Change VERSION when you publish new files, so devices pick them up. */
-const VERSION = 'enroll-v2';
+const VERSION = 'enroll-v3';
 const FONTS = 'enroll-fonts';
 const SHELL = ['./', './index.html', './config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   './lib/jspdf.umd.min.js', './lib/xlsx.full.min.js'];

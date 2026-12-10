@@ -132,11 +132,12 @@ td.n,th.n{text-align:right;white-space:nowrap}
 </style>
 <style>
 .gate{position:fixed;inset:0;background:var(--blue);display:none;place-items:center;z-index:50;padding:16px;overflow-y:auto}.gate.on{display:grid}
+.gate.boot .gcard{display:none}.gate:not(.boot) .gboot{display:none}.gboot{color:#fff;font:700 18px "Nunito Sans",sans-serif;opacity:.85}
 .gcard{background:var(--card);border-radius:22px;padding:clamp(22px,4vw,34px);width:min(420px,100%);display:grid;gap:14px;box-shadow:0 20px 50px rgb(0 0 0/.3)}
 .gcard h1{font-size:30px}.gcard p{margin:0;color:var(--mute)}
 #gCode{font:700 28px/1 "Nunito Sans",sans-serif;letter-spacing:.3em;text-align:center}
 </style>
-<div class="gate" id="gate"><form class="gcard" id="gForm" novalidate>
+<div class="gate on boot" id="gate"><div class="gboot">Loading…</div><form class="gcard" id="gForm" novalidate>
   <img id="gLogo" alt="" hidden style="width:72px;height:72px;object-fit:contain;background:#fff;border-radius:16px">
   <div><small class="sid">Enrollment records</small><h1 id="gTitle">Log in</h1></div>
   <p id="gMsg"></p>
@@ -253,7 +254,7 @@ function filtered(){const q=$('#q').value.trim().toLowerCase(),lv=$('#fLv').valu
     if(q){const h=[s.studentId,s.firstName,s.lastName,s.middleName,s.nickname,s.guardianName].join(' ').toLowerCase();if(!h.includes(q))return false}return true});
   const by=$('#sort').value;r.sort(by==='id'?(a,b)=>String(a.studentId).localeCompare(String(b.studentId)):(a,b)=>fullName(a).localeCompare(fullName(b)));return r}
 
-function render(){
+function render(){if(!auth||!auth.role){$('#grid').innerHTML='';return}
   $('#school').textContent=settings.schoolName||'Our School';{const lu=settings.logoLocal||photoUrl(settings.logoId),im=$('#logoImg');if(lu){if(im.getAttribute('src')!==lu)im.src=lu;im.hidden=false}else im.hidden=true}$('#sy').textContent='Enrollment records · Now enrolling for SY: '+defSY();
   {const lb=settings.lastBackup;let t='No backup yet';if(lb){const[y,m,d]=lb.split('-').map(Number),days=Math.round((new Date(new Date().getFullYear(),new Date().getMonth(),new Date().getDate())-new Date(y,m-1,d))/864e5);t='Last backup: '+(days<=0?'today':days===1?'yesterday':days+' days ago')}
    $('#bkNote').textContent=t;$('#bkNote').style.color=(!lb||(Date.now()-new Date(lb).getTime())>8*864e5)&&students.length?'var(--coral)':'var(--mute)'}
@@ -379,9 +380,9 @@ async function doLogin(ev){ev.preventDefault();const e=$('#gErr'),code=$('#gCode
   finally{btn.disabled=false}}
 function showGate(m){$('#gMsg').textContent=m||(API?'':'First time on this device: paste the server link and your code.');$('#gApi').hidden=!!API;$('#gTitle').textContent=settings.schoolName||'Log in';
   const lu=settings.logoLocal||photoCache[settings.logoId];const g=$('#gLogo');if(lu){g.src=lu;g.hidden=false}else g.hidden=true;
-  $('#gate').classList.add('on');setTimeout(()=>$(API?'#gCode':'#gApiIn').focus(),60)}
-function lockOut(m){if(auth&&auth.role){auth={...auth,role:''};kv.set('auth',auth).catch(()=>{})}closeAll();showGate(m)}
-function openApp(){$('#gate').classList.remove('on');$('#roleChip').textContent=auth.role==='admin'?'Admin':'Staff';$('#setBtn').hidden=auth.role!=='admin';$('#newBtn').disabled=false;
+  $('#gate').classList.remove('boot');$('#gate').classList.add('on');setTimeout(()=>$(API?'#gCode':'#gApiIn').focus(),60)}
+function lockOut(m){if(auth&&auth.role){auth={...auth,role:''};kv.set('auth',auth).catch(()=>{})}closeAll();showGate(m);$('#grid').innerHTML='';$('#sync').innerHTML='';$('#appBanner').innerHTML=''}
+function openApp(){$('#gate').classList.remove('on','boot');$('#roleChip').textContent=auth.role==='admin'?'Admin':'Staff';$('#setBtn').hidden=auth.role!=='admin';$('#newBtn').disabled=false;
   refresh();(outbox.length?flush():pull())}
 $('#gForm').addEventListener('submit',doLogin);
 $('#outBtn').addEventListener('click',e=>{const b=e.currentTarget;
@@ -667,9 +668,9 @@ $('#csvBtn').addEventListener('click',async()=>{const q=v=>'"'+String(v??'').rep
   API=String(window.ENROLL_API||'').trim()||await kv.get('api').catch(()=>'')||'';
   try{outbox=await kv.get('outbox')||[];failed=await kv.get('failed')||[]}catch{}
   try{const c=await kv.get('cache');if(c){rawStudents=c.students||[];rawApps=c.applications||[];rawSettings=c.settings||null;loaded=true;lastPull=0}}catch{}
-  overlay();fillLevels();render();renderSync();if(!loaded)msg('Loading student records…');
-  auth=await kv.get('auth').catch(()=>null);
-  if(!API||!auth||!auth.role)showGate();else openApp();
+  auth=await kv.get('auth').catch(()=>null);overlay();
+  if(!API||!auth||!auth.role)showGate();
+  else{if(!loaded)msg('Loading student records…');openApp()}
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
   setInterval(()=>{if(document.visibilityState!=='visible'||!navigator.onLine||!auth||!auth.role)return;if(outbox.length)flush();else if(Date.now()-lastPull>60000)pull()},20000);
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&auth&&auth.role&&navigator.onLine)(outbox.length?flush():pull())});
